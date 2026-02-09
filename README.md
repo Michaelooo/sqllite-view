@@ -201,65 +201,7 @@ pnpm type-check          # TypeScript 类型检查
 
 ---
 
-## 开源协议
-
-本项目采用 [MIT License](./LICENSE) 开源协议。
-
-### 使用规范
-
-您可以自由地使用、修改和分发本软件，包括用于商业目的。但需遵守以下条件：
-
-1. **版权声明**：在所有副本或实质性部分中包含版权声明
-2. **免责声明**：软件按"原样"提供，不提供任何明示或暗示的保证
-3. **责任限制**：作者不对任何索赔或损害负责
-
-### 贡献指南
-
-欢迎贡献代码！请遵循以下流程：
-
-1. **Fork** 本仓库
-2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 开启 [Pull Request](https://github.com/your-username/sqlite-viewer/pulls)
-
-### 代码规范
-
-- **代码风格**：遵循 ESLint 和 Prettier 配置
-- **提交信息**：使用清晰的提交信息（建议使用 Conventional Commits）
-- **类型安全**：确保 TypeScript 类型正确，避免使用 `any`
-- **组件设计**：保持组件单一职责，复用性优先
-
-### 行为准则
-
-- 尊重所有贡献者
-- 欢迎不同观点和建设性反馈
-- 专注于对社区最有利的事情
-
----
-
-## 路线图
-
-- [ ] 支持多数据库同时连接
-- [ ] 数据导入/导出（CSV、JSON）
-- [ ] SQL 查询历史持久化
-- [ ] 表结构可视化编辑器
-- [ ] 数据备份/还原功能
-- [ ] 自定义主题配置
-- [ ] 插件系统支持
-- [ ] 多语言国际化
-
----
-
 ## 常见问题
-
-### Q: 为什么选择 Tauri 而不是 Electron？
-
-**A:** Tauri 相比 Electron 有以下优势：
-- 更小的安装包体积（~10MB vs ~150MB）
-- 更低的内存占用
-- 更好的性能（使用系统原生 WebView）
-- Rust 后端提供更好的安全性
 
 ### Q: 支持哪些操作系统？
 
@@ -289,4 +231,8 @@ pnpm type-check          # TypeScript 类型检查
 - 不修改原始数据库文件（除非用户主动编辑）
 - 连接历史仅存储本地路径信息
 
+---
 
+## 开源协议
+
+本项目采用 [MIT License](./LICENSE) 开源协议。
