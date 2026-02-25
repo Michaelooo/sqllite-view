@@ -8,7 +8,7 @@ const STORE_FILE = "connections.json";
  */
 export async function loadConnections(): Promise<DatabaseConnection[]> {
   try {
-    const store = await load(STORE_FILE, { autoSave: true });
+    const store = await load(STORE_FILE, { autoSave: true, defaults: {} });
     const connections = await store.get<DatabaseConnection[]>("connections");
     return connections || [];
   } catch (error) {
@@ -22,7 +22,7 @@ export async function loadConnections(): Promise<DatabaseConnection[]> {
  */
 export async function saveConnection(connection: DatabaseConnection): Promise<void> {
   try {
-    const store = await load(STORE_FILE, { autoSave: true });
+    const store = await load(STORE_FILE, { autoSave: true, defaults: {} });
     const connections = await store.get<DatabaseConnection[]>("connections") || [];
 
     // Check if connection with same path already exists
@@ -49,7 +49,7 @@ export async function saveConnection(connection: DatabaseConnection): Promise<vo
  */
 export async function removeConnection(id: string): Promise<void> {
   try {
-    const store = await load(STORE_FILE, { autoSave: true });
+    const store = await load(STORE_FILE, { autoSave: true, defaults: {} });
     const connections = await store.get<DatabaseConnection[]>("connections") || [];
     await store.set("connections", connections.filter((c) => c.id !== id));
     await store.save();
@@ -64,7 +64,7 @@ export async function removeConnection(id: string): Promise<void> {
  */
 export async function clearConnections(): Promise<void> {
   try {
-    const store = await load(STORE_FILE, { autoSave: true });
+    const store = await load(STORE_FILE, { autoSave: true, defaults: {} });
     await store.set("connections", []);
     await store.save();
   } catch (error) {
