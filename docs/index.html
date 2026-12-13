@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (e) {}
+  </script>
+  <title>SQLite Viewer — 轻量、现代化的 SQLite 桌面查看工具</title>
+  <meta name="description" content="基于 Tauri 2 与 React 构建的跨平台 SQLite 数据库桌面查看工具：连接历史、表浏览与内联编辑、CodeMirror SQL 智能补全、JSON 树状查看器、实时日志，完全本地运行。">
+  <link rel="icon" type="image/png" href="./assets/icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav__inner">
+      <a class="brand" href="#top">
+        <img class="brand__icon" src="./assets/icon.png" alt="" width="30" height="30">
+        <span class="brand__name">SQLite Viewer</span>
+      </a>
+      <nav class="nav__links" aria-label="主导航">
+        <a href="#features">核心功能</a>
+        <a href="#download">下载安装</a>
+        <a href="#build">源码构建</a>
+        <a href="https://github.com/Michaelooo/sqllite-view" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <button id="themeToggle" class="theme-btn" type="button" aria-label="切换深浅色主题">
+          <span class="theme-icon theme-icon--to-light" aria-hidden="true">☀</span>
+          <span class="theme-icon theme-icon--to-dark" aria-hidden="true">☾</span>
+          <span class="sr-only theme-label--to-light">切换到浅色模式</span>
+          <span class="sr-only theme-label--to-dark">切换到深色模式</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <div class="badge-row">
+            <span class="tech-badge">Tauri 2</span>
+            <span class="tech-badge">React 18</span>
+            <span class="tech-badge">MIT License</span>
+          </div>
+          <h1>打开即用的<br>SQLite 桌面工作台</h1>
+          <p class="hero__sub">
+            轻量、现代化的 SQLite 数据库桌面查看工具。集成了表浏览与内联编辑、CodeMirror SQL 智能补全、JSON 树状查看器与实时操作日志——全部数据本地处理，零配置启动。
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="https://github.com/Michaelooo/sqllite-view/releases/latest" target="_blank" rel="noopener noreferrer">
+              下载最新版
+            </a>
+            <a class="btn btn--ghost" href="https://github.com/Michaelooo/sqllite-view" target="_blank" rel="noopener noreferrer">
+              查看 GitHub 仓库
+            </a>
+          </div>
+          <p class="hero__meta">支持 macOS (Apple Silicon / Intel)、Windows 与 Linux · 完全离线</p>
+        </div>
+
+        <!-- 应用工作台 Mock（对应 Sidebar / QueryEditor / DataTable / LogPanel） -->
+        <div class="hero__visual">
+          <div class="app-mock" aria-label="SQLite Viewer 应用界面预览">
+            <div class="app-mock__titlebar">
+              <div class="app-mock__dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="app-mock__title">SQLite Viewer — chinook.db</div>
+              <div class="app-mock__status">
+                <span class="status-dot"></span>已连接
+              </div>
+            </div>
+
+            <div class="app-mock__workspace">
+              <!-- Sidebar -->
+              <aside class="mock-sidebar" aria-label="数据表列表">
+                <div class="mock-sidebar__head">TABLES (6)</div>
+                <div class="mock-sidebar__search">过滤表名…</div>
+                <ul class="mock-sidebar__list">
+                  <li class="is-active">albums <span class="row-pill">347</span></li>
+                  <li>artists <span class="row-pill">275</span></li>
+                  <li>customers <span class="row-pill">59</span></li>
+                  <li>invoices <span class="row-pill">412</span></li>
+                  <li>tracks <span class="row-pill">3.5k</span></li>
+                </ul>
+              </aside>
+
+              <!-- Main Pane -->
+              <div class="mock-main">
+                <!-- QueryEditor -->
+                <div class="mock-editor">
+                  <div class="mock-editor__bar">
+                    <span class="mock-editor__label">SQL 查询</span>
+                    <span class="mock-editor__run">⌘↵ 执行</span>
+                  </div>
+                  <pre class="mock-editor__code"><code><span class="kw">SELECT</span> a.AlbumId, a.Title, ar.Name <span class="kw">AS</span> Artist
+<span class="kw">FROM</span> albums a
+<span class="kw">JOIN</span> artists ar <span class="kw">ON</span> ar.ArtistId = a.ArtistId
+<span class="kw">LIMIT</span> <span class="num">50</span>;</code></pre>
+                </div>
+
+                <!-- DataTable -->
+                <div class="mock-table-wrap">
+                  <table class="mock-table">
+                    <thead>
+                      <tr>
+                        <th>AlbumId <span class="col-type">INT</span></th>
+                        <th>Title <span class="col-type">TEXT</span></th>
+                        <th>Artist <span class="col-type">TEXT</span></th>
+                        <th>Meta <span class="col-type">JSON</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="mono">1</td>
+                        <td>For Those About To Rock</td>
+                        <td>AC/DC</td>
+                        <td><span class="json-chip">{ "year": 1981 }</span></td>
+                      </tr>
+                      <tr>
+                        <td class="mono">2</td>
+                        <td>Balls to the Wall</td>
+                        <td>Accept</td>
+                        <td><span class="json-chip">{ "tracks": 10 }</span></td>
+                      </tr>
+                      <tr>
+                        <td class="mono">3</td>
+                        <td>Restless and Wild</td>
+                        <td>Accept</td>
+                        <td><span class="json-chip">{ "format": "LP" }</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- LogPanel -->
+                <div class="mock-log">
+                  <span class="log-tag">SUCCESS</span>
+                  <span class="log-sql">SELECT a.AlbumId, a.Title ... LIMIT 50;</span>
+                  <span class="log-time">1.4 ms · 50 rows</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">CORE CAPABILITIES</p>
+          <h2>专注高频数据库操作的实用设计</h2>
+          <p class="section__desc">灵感源自 TablePlus，去除了繁杂配置，把精力集中在浏览、查询与数据检视体验上。</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">⌘</div>
+            <h3>连接管理与历史记录</h3>
+            <p>通过系统文件对话框打开任意 <code>.db</code> 或 <code>.sqlite</code> 文件；本地自动记录连接历史，支持一键重连与路径展示。</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">⊞</div>
+            <h3>数据表浏览与内联编辑</h3>
+            <p>左侧表列表支持实时搜索过滤，大表自动分页加载；支持查看列名与数据类型，并直接在单元格内编辑且即时保存。</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">λ</div>
+            <h3>CodeMirror SQL 编辑器</h3>
+            <p>提供 SQL 关键字、表名、列名及聚合函数（<code>COUNT</code>、<code>SUM</code>、<code>AVG</code> 等）智能补全，内置常用模板、查询历史与 <code>⌘+Enter</code> 快捷执行。</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">{ }</div>
+            <h3>JSON 与大字段查看器</h3>
+            <p>超过 100 字符的字段自动触发代码查看器；支持 JSON 树状折叠展开、类型标签与语法高亮，以及原始文本与格式化视图一键切换。</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">≡</div>
+            <h3>可拖动实时日志面板</h3>
+            <p>记录每次数据库交互的 SQL 语句、执行耗时与影响行数，区分 info / success / warning / error 级别，支持折叠、拖拽调高与一键复制 SQL。</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">🔒</div>
+            <h3>完全本地 · 隐私安全</h3>
+            <p>基于 Tauri 2 原生驱动直接读写本地文件，无需联网、不收集任何数据，除非主动编辑否则不会修改原始数据库文件。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section id="download" class="section section--alt">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">DOWNLOAD</p>
+          <h2>下载桌面客户端</h2>
+          <p class="section__desc">GitHub Actions 自动为三大桌面平台打包构建安装包，前往 Releases 获取对应版本。</p>
+        </div>
+
+        <div class="download-grid">
+          <a class="download-card reveal" href="https://github.com/Michaelooo/sqllite-view/releases/latest" target="_blank" rel="noopener noreferrer">
+            <div class="download-card__os">macOS</div>
+            <h3>Apple Silicon &amp; Intel</h3>
+            <p>提供 <code>aarch64</code> (M 系列) 与 <code>x86_64</code> 两种架构的 <code>.dmg</code> 安装包。</p>
+            <span class="download-card__cta">前往 Releases 下载 →</span>
+          </a>
+
+          <a class="download-card reveal" href="https://github.com/Michaelooo/sqllite-view/releases/latest" target="_blank" rel="noopener noreferrer">
+            <div class="download-card__os">Windows</div>
+            <h3>x64 安装包</h3>
+            <p>提供 <code>.msi</code> 与 <code>.exe</code> (NSIS) 安装程序，适配 Windows 10 / 11。</p>
+            <span class="download-card__cta">前往 Releases 下载 →</span>
+          </a>
+
+          <a class="download-card reveal" href="https://github.com/Michaelooo/sqllite-view/releases/latest" target="_blank" rel="noopener noreferrer">
+            <div class="download-card__os">Linux</div>
+            <h3>AppImage / deb</h3>
+            <p>提供 <code>.AppImage</code>、<code>.deb</code> 等标准桌面分发格式。</p>
+            <span class="download-card__cta">前往 Releases 下载 →</span>
+          </a>
+        </div>
+
+        <div class="callout reveal">
+          <div class="callout__title">macOS 首次打开提示（未公证说明）</div>
+          <p>当前安装包尚未配置 Apple 开发者签名与公证，若系统提示「已损坏」或「无法验证开发者」，请先在「访达」中对应用 <strong>右键 → 打开</strong>，或在终端执行以下命令清除隔离属性：</p>
+          <div class="code-line">
+            <code>xattr -cr "/Applications/SQLite Viewer.app"</code>
+            <button class="copy-btn" type="button" data-copy='xattr -cr "/Applications/SQLite Viewer.app"'>复制</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Build from source -->
+    <section id="build" class="section">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">BUILD FROM SOURCE</p>
+          <h2>从源码构建与本地开发</h2>
+          <p class="section__desc">需要 Node.js ≥ 18、pnpm ≥ 8 与 Rust ≥ 1.70（Linux 需安装 webkit2gtk-4.1）。</p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card reveal">
+            <div class="step-card__head">
+              <span class="step-num">01</span>
+              <h3>克隆并安装依赖</h3>
+              <button class="copy-btn" type="button" data-copy="git clone https://github.com/Michaelooo/sqllite-view.git && cd sqllite-view && pnpm install">复制</button>
+            </div>
+            <div class="code-block">
+              <pre><code>git clone https://github.com/Michaelooo/sqllite-view.git
+cd sqllite-view
+pnpm install</code></pre>
+            </div>
+          </div>
+
+          <div class="step-card reveal">
+            <div class="step-card__head">
+              <span class="step-num">02</span>
+              <h3>启动本地开发模式</h3>
+              <button class="copy-btn" type="button" data-copy="pnpm tauri dev">复制</button>
+            </div>
+            <div class="code-block">
+              <pre><code>pnpm tauri dev</code></pre>
+            </div>
+          </div>
+
+          <div class="step-card reveal">
+            <div class="step-card__head">
+              <span class="step-num">03</span>
+              <h3>构建生产安装包</h3>
+              <button class="copy-btn" type="button" data-copy="pnpm tauri build">复制</button>
+            </div>
+            <div class="code-block">
+              <pre><code>pnpm tauri build</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <img src="./assets/icon.png" alt="" width="22" height="22">
+        <span>SQLite Viewer · MIT License</span>
+      </div>
+      <div class="footer__links">
+        <a href="https://github.com/Michaelooo/sqllite-view" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/Michaelooo/sqllite-view/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/Michaelooo/sqllite-view/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

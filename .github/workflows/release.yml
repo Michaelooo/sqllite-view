@@ -1,0 +1,230 @@
+name: Build and publish Tauri release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Plain SemVer to validate and package (leave blank to use package.json version)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tauri-release-${{ github.ref == 'refs/heads/main' && 'main' || (github.event_name == 'push' && github.ref_name || inputs.version || 'manual') }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.event_name != 'push' ||
+      (!startsWith(github.event.head_commit.message, 'chore(release):') &&
+       !contains(github.event.head_commit.message, '[skip ci]'))
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.resolve.outputs.should_release }}
+      version: ${{ steps.resolve.outputs.version }}
+      release_id: ${{ steps.release.outputs.release_id }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Resolve release version
+        id: resolve
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            EVENT_MODE="workflow_dispatch"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            EVENT_MODE="push-tag"
+          else
+            EVENT_MODE="push-main"
+          fi
+
+          node scripts/resolve-release-version.js \
+            --event="$EVENT_MODE" \
+            --ref-name="${{ github.ref_name }}" \
+            --input-version="${{ inputs.version }}" \
+            --before-sha="${{ github.event.before }}" \
+            --apply \
+            --github-output="$GITHUB_OUTPUT"
+
+      - name: Skip release when not needed
+        if: steps.resolve.outputs.should_release != 'true'
+        run: echo "Skipping release (${{ steps.resolve.outputs.reason }})"
+
+      - name: Verify tag belongs to main and matches metadata
+        if: steps.resolve.outputs.should_release == 'true' && github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          VERSION: ${{ steps.resolve.outputs.version }}
+        run: |
+          git fetch origin main --no-tags
+          git merge-base --is-ancestor "${GITHUB_SHA}" origin/main
+          node -e '
+            const fs = require("fs");
+            const expected = process.env.VERSION;
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+            const tauri = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
+            if (pkg !== expected || tauri !== expected) {
+              console.error(`Version mismatch: tag=${expected}, package.json=${pkg}, tauri.conf.json=${tauri}`);
+              process.exit(1);
+            }
+          '
+
+      - name: Commit auto-bumped version and push tag
+        if: steps.resolve.outputs.should_release == 'true' && github.event_name == 'push' && github.ref_type == 'branch'
+        env:
+          VERSION: ${{ steps.resolve.outputs.version }}
+          AUTO_BUMPED: ${{ steps.resolve.outputs.auto_bumped }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ "$AUTO_BUMPED" = "true" ]; then
+            git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock
+            git commit -m "chore(release): ${VERSION} [skip ci]"
+            git push origin HEAD:main
+          fi
+
+          git tag -a "$VERSION" -m "Release $VERSION"
+          git push origin "refs/tags/$VERSION"
+
+      - name: Create draft GitHub Release
+        id: release
+        if: steps.resolve.outputs.should_release == 'true' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          PREVIOUS_TAG: ${{ steps.resolve.outputs.previous_tag }}
+        run: |
+          if ! gh release view "$VERSION" >/dev/null 2>&1; then
+            if [ -n "$PREVIOUS_TAG" ]; then
+              gh release create "$VERSION" \
+                --verify-tag \
+                --draft \
+                --title "SQLite Viewer $VERSION" \
+                --generate-notes \
+                --notes-start-tag "$PREVIOUS_TAG"
+            else
+              gh release create "$VERSION" \
+                --verify-tag \
+                --draft \
+                --title "SQLite Viewer $VERSION" \
+                --generate-notes
+            fi
+          fi
+          RELEASE_ID=$(gh release view "$VERSION" --json databaseId --jq '.databaseId')
+          echo "release_id=${RELEASE_ID}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.should_release == 'true'
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: "--target aarch64-apple-darwin"
+            rust_targets: "aarch64-apple-darwin"
+            label: "macos-arm64"
+          - platform: macos-latest
+            args: "--target x86_64-apple-darwin"
+            rust_targets: "x86_64-apple-darwin"
+            label: "macos-x64"
+          - platform: ubuntu-22.04
+            args: ""
+            rust_targets: ""
+            label: "linux-x64"
+          - platform: windows-latest
+            args: ""
+            rust_targets: ""
+            label: "windows-x64"
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && format('refs/tags/{0}', needs.prepare.outputs.version) || github.ref }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and upload Tauri bundle to Release
+        if: github.event_name == 'push'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          releaseId: ${{ needs.prepare.outputs.release_id }}
+          args: ${{ matrix.args }}
+
+      - name: Build Tauri bundle (dry-run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: ${{ matrix.args }}
+
+      - name: Upload dry-run artifacts
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sqlite-viewer-${{ needs.prepare.outputs.version }}-${{ matrix.label }}
+          path: src-tauri/target/**/release/bundle/**
+          if-no-files-found: warn
+          retention-days: 7
+
+  publish:
+    needs: [prepare, build]
+    if: needs.prepare.outputs.should_release == 'true' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          gh release edit "$VERSION" --draft=false --latest

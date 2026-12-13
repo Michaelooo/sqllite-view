@@ -12,6 +12,8 @@
 
 [English](./README_EN.md) | 简体中文
 
+[介绍页](https://michaelooo.github.io/sqllite-view/) · [下载最新版](https://github.com/Michaelooo/sqllite-view/releases/latest)
+
 </div>
 
 ---
@@ -123,8 +125,8 @@ SQLite Viewer 是一款基于 Tauri 框架开发的跨平台 SQLite 数据库管
 
 ```bash
 # 克隆项目
-git clone https://github.com/your-username/sqlite-viewer.git
-cd sqlite-viewer
+git clone https://github.com/Michaelooo/sqllite-view.git
+cd sqllite-view
 
 # 安装前端依赖
 pnpm install

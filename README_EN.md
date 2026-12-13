@@ -12,6 +12,8 @@
 
 English | [简体中文](./README.md)
 
+[Website](https://michaelooo.github.io/sqllite-view/) · [Download Latest](https://github.com/Michaelooo/sqllite-view/releases/latest)
+
 </div>
 
 ---
@@ -123,8 +125,8 @@ SQLite Viewer is a cross-platform SQLite database management tool built with the
 
 ```bash
 # Clone the project
-git clone https://github.com/your-username/sqlite-viewer.git
-cd sqlite-viewer
+git clone https://github.com/Michaelooo/sqllite-view.git
+cd sqllite-view
 
 # Install frontend dependencies
 pnpm install
